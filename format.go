@@ -32,7 +32,7 @@ func (period Period) String() string {
 func (period Period) WriteTo(w io.Writer) (int64, error) {
 	aw := adapt(w)
 
-	if period == Zero {
+	if period.IsZero() {
 		_, _ = aw.WriteString(string(CanonicalZero))
 		return uwSum(aw)
 	}

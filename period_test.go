@@ -602,9 +602,30 @@ func Test_OnlyHMS(t *testing.T) {
 		{"P1Y2M3DT4H5M6S", "PT4H5M6S"},
 		{"-P6Y5M4DT3H2M1S", "-PT3H2M1S"},
 		{"-P6Y5M4D", "P0D"},
+		// A fractional-but-zero trailing field (here "0.0" seconds) is numerically zero
+		// yet carries a non-zero decimal scale, so the HMS part is empty and must be Zero.
+		{"P1YT0.0S", "P0D"},
+		{"-P1YT0.0S", "P0D"},
+		{"P2MT0.00S", "P0D"},
 	}
 	for i, c := range cases {
 		s := MustParse(c.one).OnlyHMS()
 		expect.Any(s).Info(i, c.expect).ToBe(t, MustParse(c.expect))
 	}
+}
+
+// A period whose only remaining field is a fractional-but-zero value (e.g. the "0.0"
+// seconds in "P1YT0.0S") is numerically zero, but the field carries a non-zero decimal
+// scale so it is not equal to the zero-value decimal. IsZero, Sign and String must all
+// treat it as zero regardless of that scale.
+func Test_zero_with_nonzero_scale(t *testing.T) {
+	hms := MustParse("P1YT0.0S").OnlyHMS()
+	expect.Bool(hms.IsZero()).Info("IsZero").ToBe(t, true)
+	expect.Number(hms.Sign()).Info("Sign").ToBe(t, 0)
+	expect.String(hms.String()).Info("String").ToBe(t, "P0D")
+
+	neg := MustParse("-P1YT0.0S").OnlyHMS()
+	expect.Bool(neg.IsZero()).Info("neg IsZero").ToBe(t, true)
+	expect.Number(neg.Sign()).Info("neg Sign").ToBe(t, 0)
+	expect.String(neg.String()).Info("neg String").ToBe(t, "P0D")
 }
