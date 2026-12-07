@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/asp24/decimal"
 	"github.com/google/go-cmp/cmp/cmpopts"
-	"github.com/govalues/decimal"
 	"github.com/rickb777/expect"
 )
 

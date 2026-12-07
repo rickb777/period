@@ -1,9 +1,10 @@
 package period
 
 import (
-	"github.com/govalues/decimal"
-	"github.com/rickb777/expect"
 	"testing"
+
+	"github.com/asp24/decimal"
+	"github.com/rickb777/expect"
 )
 
 func TestSet(t *testing.T) {

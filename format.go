@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/govalues/decimal"
+	"github.com/asp24/decimal"
 	"github.com/rickb777/plural/v2"
 )
 

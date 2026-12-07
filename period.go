@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/govalues/decimal"
+	"github.com/asp24/decimal"
 )
 
 // Period holds a period of time as a set of decimal numbers, one for each field in the ISO-8601

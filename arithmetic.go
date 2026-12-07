@@ -9,7 +9,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/govalues/decimal"
+	"github.com/asp24/decimal"
 )
 
 // AddTo adds the period to a time, returning the result.

@@ -6,10 +6,11 @@ package period
 
 import (
 	"fmt"
-	"github.com/govalues/decimal"
-	"github.com/rickb777/expect"
 	"math"
 	"testing"
+
+	"github.com/asp24/decimal"
+	"github.com/rickb777/expect"
 )
 
 func TestParseErrors(t *testing.T) {

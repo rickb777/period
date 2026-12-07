@@ -1,7 +1,7 @@
 package period
 
 import (
-	"github.com/govalues/decimal"
+	"github.com/asp24/decimal"
 )
 
 var (
