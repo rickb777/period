@@ -190,19 +190,28 @@ func Between(t1, t2 time.Time) Period {
 
 // IsZero returns true if applied to a period of zero length.
 func (period Period) IsZero() bool {
-	period.neg = false
-	return period == Zero
+	// Compare each field numerically rather than comparing the struct to Zero.
+	// A field can be numerically zero yet carry a non-zero decimal scale (e.g. the
+	// "0.0" seconds in "P1YT0.0S"), in which case it is not equal to the zero-value
+	// decimal and a struct comparison with Zero would wrongly report a non-zero period.
+	return period.years.Sign() == 0 &&
+		period.months.Sign() == 0 &&
+		period.weeks.Sign() == 0 &&
+		period.days.Sign() == 0 &&
+		period.hours.Sign() == 0 &&
+		period.minutes.Sign() == 0 &&
+		period.seconds.Sign() == 0
 }
 
 // Sign returns 1 if the period is positive, -1 if it is negative, or zero otherwise.
 func (period Period) Sign() int {
 	switch {
+	case period.IsZero():
+		return 0
 	case period.neg:
 		return -1
-	case period != Zero:
-		return 1
 	default:
-		return 0
+		return 1
 	}
 }
 
