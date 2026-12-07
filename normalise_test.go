@@ -23,6 +23,15 @@ func Test_Normalise(t *testing.T) {
 
 		{input: "P0D", precise: "P0D", imprecise: "P0D"},
 
+		// scaled zeros are simplified
+		{input: "P0.0Y", precise: "P0D", imprecise: "P0D"},
+		{input: "P1Y0.0M", precise: "P1Y", imprecise: "P1Y"},
+		{input: "P1Y0.0W", precise: "P1Y", imprecise: "P1Y"},
+		{input: "P1Y0.0D", precise: "P1Y", imprecise: "P1Y"},
+		{input: "P1YT0.0H", precise: "P1Y", imprecise: "P1Y"},
+		{input: "P1YT0.0M", precise: "P1Y", imprecise: "P1Y"},
+		{input: "P1YT0.0S", precise: "P1Y", imprecise: "P1Y"},
+
 		// ones unchanged
 		{input: "P1Y", precise: "P1Y", imprecise: "P1Y"},
 		{input: "P1M", precise: "P1M", imprecise: "P1M"},
@@ -165,8 +174,10 @@ func Test_SimplifyWeeksToDays(t *testing.T) {
 
 		// simplified
 		{input: "P1W", expected: "P7D"},
+		{input: "P1.5W", expected: "P10.5D"},
 		{input: "P2W1D", expected: "P15D"},
 		{input: "P2W-2D", expected: "P12D"},
+		{input: "P2W-2.1D", expected: "P11.9D"},
 		{input: "P10W", expected: "P70D"},
 	}
 

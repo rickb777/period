@@ -222,6 +222,10 @@ func TestSetGet(t *testing.T) {
 			expect.Any(v2).ToBe(t, 10)
 		})
 	}
+
+	// undefined designators should cause panic
+	expect.Func(func() { p0.GetField(0) }).ToPanic(t)
+	expect.Func(func() { _, _ = p0.SetField(two, 0) }).ToPanic(t)
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -80,7 +80,7 @@ func (period Period) NormaliseDaysToYears() Period {
 
 func moveWholePartsLeft(larger, smaller, nd decimal.Decimal) (decimal.Decimal, decimal.Decimal) {
 	if smaller.IsZero() {
-		return larger, smaller
+		return larger, decimal.Zero
 	}
 
 	q, r, err := smaller.QuoRem(nd)

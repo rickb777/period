@@ -29,6 +29,9 @@ import (
 // more-significant fields to have fractional values too.
 //
 // Instances are immutable.
+//
+// The zero value is a zero period, but there exist un-normalised values representing zero
+// time that are not equal to the zero value, so IsZero should be used when necessary.
 type Period struct {
 	years, months, weeks, days, hours, minutes, seconds decimal.Decimal
 
@@ -36,7 +39,8 @@ type Period struct {
 	neg bool
 }
 
-// Zero is the zero period.
+// Zero is the zero period. Generally, [period.IsZero] should be used to test for zero values
+// instead of simple equality tests (e.g. don't use `myPeriod == period.Zero`).
 var Zero = Period{}
 
 //-------------------------------------------------------------------------------------------------
@@ -188,19 +192,17 @@ func Between(t1, t2 time.Time) Period {
 
 //-------------------------------------------------------------------------------------------------
 
-// IsZero returns true if applied to a period of zero length.
+// IsZero returns true if applied to a period of zero length. This operates correctly even when
+// any of the fields has a non-zero scale, as in "P0.0Y". Therefore, this method should be
+// used instead of double-equals comparison with [period.Zero].
 func (period Period) IsZero() bool {
-	// Compare each field numerically rather than comparing the struct to Zero.
-	// A field can be numerically zero yet carry a non-zero decimal scale (e.g. the
-	// "0.0" seconds in "P1YT0.0S"), in which case it is not equal to the zero-value
-	// decimal and a struct comparison with Zero would wrongly report a non-zero period.
-	return period.years.Sign() == 0 &&
-		period.months.Sign() == 0 &&
-		period.weeks.Sign() == 0 &&
-		period.days.Sign() == 0 &&
-		period.hours.Sign() == 0 &&
-		period.minutes.Sign() == 0 &&
-		period.seconds.Sign() == 0
+	return period.years.IsZero() &&
+		period.months.IsZero() &&
+		period.weeks.IsZero() &&
+		period.days.IsZero() &&
+		period.hours.IsZero() &&
+		period.minutes.IsZero() &&
+		period.seconds.IsZero()
 }
 
 // Sign returns 1 if the period is positive, -1 if it is negative, or zero otherwise.
