@@ -12,9 +12,10 @@ The two core types are
  * `ISOString` - an ISO-8601 string such as "P2.5Y"
  * `Period` - a struct with the seven numbers: years, months, weeks, days, hours, minutes and seconds.
 
-These two can be converted to the other.
+These two can be converted from one to the other.
 
-`Period` also allows various calculations to be made. Its fields each hold up to 19 digits precision.
+`Period` also allows various conversions, calculations and simplifications to be made. Its seven fields 
+are each decimal numbers that hold up to 19 digits precision.
 
 ## Status
 
@@ -28,7 +29,7 @@ The API is now stable for v1.
 
 The old version of this was `github.com/rickb777/date/period`, which had very limited number range and used fixed-point arithmetic.
 
-The new version, here, depends instead on `github.com/govalues/decimal`, which gives a huge (but finite) number range. There is now a 'weeks' field, which the old version did not have (it followed `time.Time` API patterns, which don't have weeks).
+The new version, here, depends instead on [github.com/asp24/decimal](https://pkg.go.dev/github.com/asp24/decimal), which gives a huge (but finite) number range. There is now a 'weeks' field, which the old version did not have (it followed `time.Time` API patterns, which don't have weeks).
 
 These functions have changed:
 
