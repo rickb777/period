@@ -153,10 +153,21 @@ func Test_Format(t *testing.T) {
 			p := MustParse(c.period)
 			sp := p.Format()
 			expect.Any(sp).Info("%d%s -> %s", i, p, c.expected).ToBe(t, c.expected)
-
-			en := p.Negate()
-			sn := en.Format()
-			expect.Any(sn).Info("%d %s -> %s", i, p, c.expected).ToBe(t, c.expected)
 		})
+	}
+}
+
+func Test_FormatNegative(t *testing.T) {
+	cases := []struct {
+		period   string
+		expected string
+	}{
+		{"-P1Y", "minus 1 year"},
+		{"-PT30S", "minus 30 seconds"},
+		{"-P1M-1W", "minus 1 month, 1 week"},
+	}
+	for _, c := range cases {
+		p := MustParse(c.period)
+		expect.Any(p.Format()).Info("%s -> %s", c.period, c.expected).ToBe(t, c.expected)
 	}
 }
