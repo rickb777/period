@@ -73,6 +73,9 @@ func TestParsePeriod(t *testing.T) {
 		period   Period
 	}{
 		// zero
+		{"P0", CanonicalZero, Zero},
+		{"+P0", CanonicalZero, Zero},
+		{"-P0", CanonicalZero, Zero},
 		{"P0D", CanonicalZero, Zero},
 		{"P0Y", CanonicalZero, Zero},
 		{"P0M", CanonicalZero, Zero},
