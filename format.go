@@ -83,19 +83,22 @@ func (period Period) FormatLocalised(config FormatLocalisation) string {
 
 	parts := make([]string, 0, 7)
 
-	parts = appendNonBlank(parts, formatField(period.years, config.Negate, config.YearNames))
-	parts = appendNonBlank(parts, formatField(period.months, config.Negate, config.MonthNames))
-	parts = appendNonBlank(parts, formatField(period.weeks, config.Negate, config.WeekNames))
-	parts = appendNonBlank(parts, formatField(period.days, config.Negate, config.DayNames))
-	parts = appendNonBlank(parts, formatField(period.hours, config.Negate, config.HourNames))
-	parts = appendNonBlank(parts, formatField(period.minutes, config.Negate, config.MinuteNames))
-	parts = appendNonBlank(parts, formatField(period.seconds, config.Negate, config.SecondNames))
+	parts = appendNonBlank(parts, formatField(period.years, period.neg, config.Negate, config.YearNames))
+	parts = appendNonBlank(parts, formatField(period.months, period.neg, config.Negate, config.MonthNames))
+	parts = appendNonBlank(parts, formatField(period.weeks, period.neg, config.Negate, config.WeekNames))
+	parts = appendNonBlank(parts, formatField(period.days, period.neg, config.Negate, config.DayNames))
+	parts = appendNonBlank(parts, formatField(period.hours, period.neg, config.Negate, config.HourNames))
+	parts = appendNonBlank(parts, formatField(period.minutes, period.neg, config.Negate, config.MinuteNames))
+	parts = appendNonBlank(parts, formatField(period.seconds, period.neg, config.Negate, config.SecondNames))
 
 	return strings.Join(parts, ", ")
 }
 
-func formatField(field decimal.Decimal, negate func(string) string, names plural.Cases) string {
+func formatField(field decimal.Decimal, neg bool, negate func(string) string, names plural.Cases) string {
 	number, _ := field.Float64()
+	if neg {
+		number = -number
+	}
 	if number < 0 {
 		return negate(names.Continuous(-number))
 	}
