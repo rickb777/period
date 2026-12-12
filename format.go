@@ -131,10 +131,14 @@ type FormatLocalisation struct {
 }
 
 // DefaultFormatLocalisation provides the formatting strings needed to format Period values in vernacular English.
-// Note that the meaning of negative periods depends on context. Here they are formatted with the word "ago", for
-// example "-P1Y1M" becomes "1 year, 1 month ago". However, individual fields are preceded by "minus" when they
-// are negative (not including the first field). So "-P1M1W" is "1 month, 1 week ago", whereas "-P1M-1W" is
-// "1 month, minus 1 week ago".
+// Only non-zero fields are rendered. For example "P1Y3M" becomes "1 year, 3 months".
+//
+// Note that the meaning of negative periods depends on context and negative fields within negative periods makes
+// this more complex. Negative periods are formatted with the appended word "ago". For example "-P1Y3M" becomes
+// "1 year, 3 months ago".
+//
+// However, individual fields are preceded by "minus" when they are negative (not including the first field). So
+// "-P1M1W" is "1 month, 1 week ago", whereas "-P1M-1W" is "1 month, minus 1 week ago".
 var DefaultFormatLocalisation = FormatLocalisation{
 	ZeroValue:   "zero",
 	Negate:      func(s string) string { return s + " ago" },
