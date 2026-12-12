@@ -1,9 +1,13 @@
 package period
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
-	"github.com/rickb777/expect"
+	"strings"
 	"testing"
+
+	"github.com/rickb777/expect"
 )
 
 func Test_String(t *testing.T) {
@@ -159,4 +163,53 @@ func Test_Format(t *testing.T) {
 			expect.Any(sn).Info("%d %s -> %s", i, p, c.expected).ToBe(t, c.expected)
 		})
 	}
+}
+
+var errDestination = errors.New("destination failed")
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errDestination }
+
+func Test_WriteToCountsBytesForCommonWriters(t *testing.T) {
+	p := MustParse("-P1Y2M3DT4H5M6.7S")
+	want := p.String()
+
+	t.Run("strings.Builder", func(t *testing.T) {
+		var sb strings.Builder
+		n, err := p.WriteTo(&sb)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sb.String() != want {
+			t.Errorf("expected %q, got %q", want, sb.String())
+		}
+		if n != int64(len(want)) {
+			t.Errorf("expected %d bytes written, got %d", len(want), n)
+		}
+	})
+
+	t.Run("bytes.Buffer", func(t *testing.T) {
+		var bb bytes.Buffer
+		n, err := p.WriteTo(&bb)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bb.String() != want {
+			t.Errorf("expected %q, got %q", want, bb.String())
+		}
+		if n != int64(len(want)) {
+			t.Errorf("expected %d bytes written, got %d", len(want), n)
+		}
+	})
+
+	t.Run("destination error", func(t *testing.T) {
+		n, err := p.WriteTo(failingWriter{})
+		if !errors.Is(err, errDestination) {
+			t.Errorf("expected %v, got %v", errDestination, err)
+		}
+		if n != 0 {
+			t.Errorf("expected 0 bytes written, got %d", n)
+		}
+	})
 }
