@@ -2,8 +2,9 @@ package period
 
 import (
 	"fmt"
-	"github.com/rickb777/expect"
 	"testing"
+
+	"github.com/rickb777/expect"
 )
 
 func Test_String(t *testing.T) {
@@ -147,27 +148,17 @@ func Test_Format(t *testing.T) {
 		{"PT30S", "30 seconds"},
 		{"PT1.1S", "1.1 seconds"},
 		{"P1YT-1S", "1 year, minus 1 second"},
+
+		{"-P1Y", "1 year ago"},
+		{"-PT30S", "30 seconds ago"},
+		{"-P1M-1W", "1 month, minus 1 week ago"},
+		{"-P1M1W", "1 month, 1 week ago"},
 	}
 	for i, c := range cases {
 		t.Run(fmt.Sprintf("%d %s", i, c.period), func(t *testing.T) {
 			p := MustParse(c.period)
 			sp := p.Format()
-			expect.Any(sp).Info("%d%s -> %s", i, p, c.expected).ToBe(t, c.expected)
+			expect.Value(sp).Info("%d%s -> %s", i, p, c.expected).ToBe(t, c.expected)
 		})
-	}
-}
-
-func Test_FormatNegative(t *testing.T) {
-	cases := []struct {
-		period   string
-		expected string
-	}{
-		{"-P1Y", "minus 1 year"},
-		{"-PT30S", "minus 30 seconds"},
-		{"-P1M-1W", "minus 1 month, 1 week"},
-	}
-	for _, c := range cases {
-		p := MustParse(c.period)
-		expect.Any(p.Format()).Info("%s -> %s", c.period, c.expected).ToBe(t, c.expected)
 	}
 }

@@ -83,22 +83,23 @@ func (period Period) FormatLocalised(config FormatLocalisation) string {
 
 	parts := make([]string, 0, 7)
 
-	parts = appendNonBlank(parts, formatField(period.years, period.neg, config.Negate, config.YearNames))
-	parts = appendNonBlank(parts, formatField(period.months, period.neg, config.Negate, config.MonthNames))
-	parts = appendNonBlank(parts, formatField(period.weeks, period.neg, config.Negate, config.WeekNames))
-	parts = appendNonBlank(parts, formatField(period.days, period.neg, config.Negate, config.DayNames))
-	parts = appendNonBlank(parts, formatField(period.hours, period.neg, config.Negate, config.HourNames))
-	parts = appendNonBlank(parts, formatField(period.minutes, period.neg, config.Negate, config.MinuteNames))
-	parts = appendNonBlank(parts, formatField(period.seconds, period.neg, config.Negate, config.SecondNames))
+	parts = appendNonBlank(parts, formatField(period.years, config.NegateField, config.YearNames))
+	parts = appendNonBlank(parts, formatField(period.months, config.NegateField, config.MonthNames))
+	parts = appendNonBlank(parts, formatField(period.weeks, config.NegateField, config.WeekNames))
+	parts = appendNonBlank(parts, formatField(period.days, config.NegateField, config.DayNames))
+	parts = appendNonBlank(parts, formatField(period.hours, config.NegateField, config.HourNames))
+	parts = appendNonBlank(parts, formatField(period.minutes, config.NegateField, config.MinuteNames))
+	parts = appendNonBlank(parts, formatField(period.seconds, config.NegateField, config.SecondNames))
 
-	return strings.Join(parts, ", ")
+	s := strings.Join(parts, ", ")
+	if period.neg {
+		s = config.Negate(s)
+	}
+	return s
 }
 
-func formatField(field decimal.Decimal, neg bool, negate func(string) string, names plural.Cases) string {
+func formatField(field decimal.Decimal, negate func(string) string, names plural.Cases) string {
 	number, _ := field.Float64()
-	if neg {
-		number = -number
-	}
 	if number < 0 {
 		return negate(names.Continuous(-number))
 	}
@@ -116,8 +117,11 @@ type FormatLocalisation struct {
 	// ZeroValue is the string that represents a zero period "P0D".
 	ZeroValue string
 
-	// Negate alters a format string when the value is negative.
+	// Negate alters a format string when the period is negative.
 	Negate func(string) string
+
+	// NegateField alters a format string when a field is negative.
+	NegateField func(string) string
 
 	// The plurals provide the localised format names for each field of the period.
 	// Each is a sequence of plural cases where the first match is used, otherwise the last one is used.
@@ -127,9 +131,14 @@ type FormatLocalisation struct {
 }
 
 // DefaultFormatLocalisation provides the formatting strings needed to format Period values in vernacular English.
+// Note that the meaning of negative periods depends on context. Here they are formatted with the word "ago", for
+// example "-P1Y1M" becomes "1 year, 1 month ago". However, individual fields are preceded by "minus" when they
+// are negative (not including the first field). So "-P1M1W" is "1 month, 1 week ago", whereas "-P1M-1W" is
+// "1 month, minus 1 week ago".
 var DefaultFormatLocalisation = FormatLocalisation{
-	ZeroValue: "zero",
-	Negate:    func(s string) string { return "minus " + s },
+	ZeroValue:   "zero",
+	Negate:      func(s string) string { return s + " ago" },
+	NegateField: func(s string) string { return "minus " + s },
 
 	// YearNames provides the English default format names for the years part of the period.
 	// This is a sequence of plurals where the first match is used, otherwise the last one is used.
