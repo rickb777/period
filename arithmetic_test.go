@@ -337,6 +337,10 @@ func Test_Duration(t *testing.T) {
 		{"P106751D", 106751 * 24 * time.Hour, false},
 		{"P106752D", 0, false},
 		{"P106751DT24H", 0, false},
+		// the fields fit separately but their sum in days does not
+		{"P1317624576W9223372036D", 0, false},
+		{"P25252734Y1317624576W", 0, false},
+		{"P25252734Y1317624576W344.714551616D", 0, false},
 		// long second spans
 		{"PT86400000S", 86400000 * time.Second, true},
 

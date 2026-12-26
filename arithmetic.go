@@ -220,7 +220,8 @@ func totalDaysApproxE9(period Period) (int64, bool) {
 	ww, okw := fieldDuration(period.weeks, 7*1e9)
 	mm, okm := fieldDuration(period.months, daysPerMonthE6*1e3)
 	yy, oky := fieldDuration(period.years, daysPerYearE6*1e3)
-	return dd + ww + mm + yy, okd && okw && okm && oky
+	total, okt := sumTotal(dd, ww, mm, yy)
+	return total, okd && okw && okm && oky && okt
 }
 
 func totalHrMinSec(period Period) (time.Duration, bool) {
