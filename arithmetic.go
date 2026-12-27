@@ -56,7 +56,8 @@ func (period Period) AddTo(t time.Time) (time.Time, bool) {
 //-------------------------------------------------------------------------------------------------
 
 // Add adds two periods together. Use this method along with [Period.Negate] in order to subtract periods.
-// Arithmetic overflow will result in an error.
+// Arithmetic overflow will result in an error, as will a fraction that would be left in a field
+// other than the last one (e.g. P1.5D plus PT1H).
 func (period Period) Add(other Period) (Period, error) {
 	var left, right Period
 
@@ -80,8 +81,14 @@ func (period Period) Add(other Period) (Period, error) {
 	minutes, e6 := left.minutes.Add(right.minutes)
 	seconds, e7 := left.seconds.Add(right.seconds)
 
-	result := Period{years: years, months: months, weeks: weeks, days: days, hours: hours, minutes: minutes, seconds: seconds}.Normalise(true).normaliseSign()
-	return result, errors.Join(e1, e2, e3, e4, e5, e6, e7)
+	sum := Period{years: years, months: months, weeks: weeks, days: days, hours: hours, minutes: minutes, seconds: seconds}
+	sum, e8 := sum.moveFractionsRight()
+
+	result := sum.Normalise(true).normaliseSign()
+	if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8); err != nil {
+		return result, err
+	}
+	return result, result.validate()
 }
 
 // Subtract subtracts one period from another.
@@ -93,7 +100,9 @@ func (period Period) Subtract(other Period) (Period, error) {
 //-------------------------------------------------------------------------------------------------
 
 // Mul multiplies a period by a factor. Obviously, this can both enlarge and shrink it,
-// and change the sign if the factor is negative. The result is not normalised.
+// and change the sign if the factor is negative. The result is not normalised, except that a
+// fraction moves into the next smaller field where needed; an error is returned if this is not
+// possible without approximation (e.g. P1DT1H times 1.5).
 func (period Period) Mul(factor decimal.Decimal) (Period, error) {
 	var years, months, weeks, days, hours, minutes, seconds decimal.Decimal
 	var e1, e2, e3, e4, e5, e6, e7 error
@@ -138,7 +147,12 @@ func (period Period) Mul(factor decimal.Decimal) (Period, error) {
 		neg:     period.neg,
 	}
 
-	return result.normaliseSign(), errors.Join(e1, e2, e3, e4, e5, e6, e7)
+	result, e8 := result.moveFractionsRight()
+	result = result.normaliseSign()
+	if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8); err != nil {
+		return result, err
+	}
+	return result, result.validate()
 }
 
 //-------------------------------------------------------------------------------------------------

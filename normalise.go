@@ -1,6 +1,8 @@
 package period
 
 import (
+	"errors"
+
 	"github.com/asp24/decimal"
 )
 
@@ -10,6 +12,7 @@ var (
 	twentyFour  = decimal.MustNew(24, 0)
 	sixty       = decimal.MustNew(60, 0)
 	daysPerYear = decimal.MustNew(3652425, 4) // by the Gregorian rule
+	secondsADay = decimal.MustNew(86400, 0)
 )
 
 // Normalise simplifies the fields by propagating large values towards the more significant fields.
@@ -69,13 +72,83 @@ func (period Period) NormaliseDaysToYears() Period {
 		return period
 	}
 
+	original := period
 	period.years, err = period.years.Add(ey)
 	if err != nil {
 		return period
 	}
 
-	period.weeks, period.days = moveWholePartsLeft(decimal.Zero, rem.Trim(0), seven)
+	rem = rem.Trim(0)
+	if rem.Scale() > 0 && period.hasTime() {
+		// only the last field can have a fraction, so it moves into the time fields
+		whole, seconds, err := moveFractionRight(rem, period.seconds, secondsADay)
+		if err != nil {
+			return original
+		}
+		rem, period.seconds = whole, seconds
+		period, err = period.moveFractionsRight()
+		if err != nil {
+			return original
+		}
+		period.minutes, period.seconds = moveWholePartsLeft(period.minutes, period.seconds, sixty)
+		period.hours, period.minutes = moveWholePartsLeft(period.hours, period.minutes, sixty)
+	}
+
+	period.weeks, period.days = moveWholePartsLeft(decimal.Zero, rem, seven)
 	return period
+}
+
+// moveFractionsRight moves a fraction that is followed by a smaller non-zero field into the
+// next one down, where that conversion is exact: years to months, weeks to days, hours to
+// minutes and minutes to seconds.
+func (period Period) moveFractionsRight() (Period, error) {
+	var e1, e2, e3, e4 error
+
+	if period.months.Coef() != 0 || period.weeks.Coef() != 0 || period.days.Coef() != 0 || period.hasTime() {
+		period.years, period.months, e1 = moveFractionRight(period.years, period.months, twelve)
+	}
+	if period.days.Coef() != 0 || period.hasTime() {
+		period.weeks, period.days, e2 = moveFractionRight(period.weeks, period.days, seven)
+	}
+	if period.minutes.Coef() != 0 || period.seconds.Coef() != 0 {
+		period.hours, period.minutes, e3 = moveFractionRight(period.hours, period.minutes, sixty)
+	}
+	if period.seconds.Coef() != 0 {
+		period.minutes, period.seconds, e4 = moveFractionRight(period.minutes, period.seconds, sixty)
+	}
+
+	return period, errors.Join(e1, e2, e3, e4)
+}
+
+func (period Period) hasTime() bool {
+	return period.hours.Coef() != 0 || period.minutes.Coef() != 0 || period.seconds.Coef() != 0
+}
+
+// validate returns an error if a field other than the last one has a fraction, because such
+// a period cannot be parsed again.
+func (period Period) validate() error {
+	_, err := NewDecimal(period.years, period.months, period.weeks, period.days,
+		period.hours, period.minutes, period.seconds)
+	return err
+}
+
+func moveFractionRight(larger, smaller, nd decimal.Decimal) (decimal.Decimal, decimal.Decimal, error) {
+	whole, fraction, err := larger.QuoRem(decimal.One)
+	if err != nil || fraction.IsZero() {
+		return larger.Trim(0), smaller, err
+	}
+
+	product, err := fraction.Mul(nd)
+	if err != nil {
+		return larger, smaller, err
+	}
+
+	sum, err := smaller.Add(product)
+	if err != nil {
+		return larger, smaller, err
+	}
+
+	return whole.Trim(0), sum.Trim(0), nil
 }
 
 func moveWholePartsLeft(larger, smaller, nd decimal.Decimal) (decimal.Decimal, decimal.Decimal) {
