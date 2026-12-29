@@ -75,6 +75,35 @@ func Test_Add_Subtract(t *testing.T) {
 	}
 }
 
+var decimalLimit = dec(math.MaxInt64, 0)
+
+func Test_Add_errors(t *testing.T) {
+	_, err := MustParse("P1.5D").Add(MustParse("PT1H"))
+	expect.Error(err).ToContain(t, "only the least significant field can have a fraction")
+
+	cases := []struct {
+		a, b    Period
+		message string
+	}{
+		{a: Period{years: decimalLimit}, b: Period{years: decimalLimit}, message: "decimal overflow"},
+		{a: Period{months: decimalLimit}, b: Period{months: decimalLimit}, message: "decimal overflow"},
+		{a: Period{weeks: decimalLimit}, b: Period{weeks: decimalLimit}, message: "decimal overflow"},
+		{a: Period{days: decimalLimit}, b: Period{days: decimalLimit}, message: "decimal overflow"},
+		{a: Period{hours: decimalLimit}, b: Period{hours: decimalLimit}, message: "decimal overflow"},
+		{a: Period{minutes: decimalLimit}, b: Period{minutes: decimalLimit}, message: "decimal overflow"},
+		{a: Period{seconds: decimalLimit}, b: Period{seconds: decimalLimit}, message: "decimal overflow"},
+		{a: MustParse("P1.5D"), b: MustParse("PT1H"), message: "only the least significant field can have a fraction"},
+	}
+	for i, c := range cases {
+		t.Run(fmt.Sprintf("%d %s", i, c.a), func(t *testing.T) {
+			_, err := c.a.Add(c.b)
+			expect.Error(err).ToContain(t, c.message)
+		})
+	}
+}
+
+//-------------------------------------------------------------------------------------------------
+
 func Test_AddTo(t *testing.T) {
 	const millisec = 1000000
 	const second = 1000 * millisec
@@ -144,6 +173,8 @@ func Test_AddTo(t *testing.T) {
 	}
 }
 
+//-------------------------------------------------------------------------------------------------
+
 func Test_Mul(t *testing.T) {
 	cases := []struct {
 		input    ISOString
@@ -193,21 +224,23 @@ func Test_Mul(t *testing.T) {
 func Test_Mul_errors(t *testing.T) {
 
 	cases := []struct {
-		input  Period
-		factor decimal.Decimal
+		input   Period
+		factor  decimal.Decimal
+		message string
 	}{
-		{input: Period{years: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{months: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{weeks: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{days: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{hours: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{minutes: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
-		{input: Period{seconds: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0)},
+		{input: Period{years: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{months: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{weeks: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{days: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{hours: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{minutes: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: Period{seconds: dec(math.MaxInt64, 0)}, factor: dec(math.MaxInt64, 0), message: "decimal overflow"},
+		{input: MustParse("P1DT1H"), factor: decimal.MustParse("1.5"), message: "only the least significant field can have a fraction"},
 	}
 	for i, c := range cases {
 		t.Run(fmt.Sprintf("%d %s", i, c.input), func(t *testing.T) {
 			_, err := c.input.Mul(c.factor)
-			expect.Error(err).ToHaveOccurred(t)
+			expect.Error(err).ToContain(t, c.message)
 		})
 	}
 }

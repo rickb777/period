@@ -112,42 +112,53 @@ func Test_Normalise(t *testing.T) {
 //-------------------------------------------------------------------------------------------------
 
 func Test_NormaliseDaysToYears(t *testing.T) {
+	//bigNumber, err := decI(5e18).Add(decI(4e18))
+	//manyYears, err := daysPerYear.Mul(decI(2e16))
+	//expect.Error(err).ToBeNil(t)
+
 	cases := []struct {
-		input    ISOString
-		expected ISOString
+		input    Period
+		expected Period
 	}{
 		// note: the negative cases are also covered (see below)
 
-		{input: "P0D", expected: "P0D"},
+		{input: MustParse("P0D"), expected: MustParse("P0D")},
 
 		// ones unchanged
-		{input: "P1Y", expected: "P1Y"},
-		{input: "P1M", expected: "P1M"},
-		{input: "P1W", expected: "P1W"},
-		{input: "P1D", expected: "P1D"},
-		{input: "PT1H", expected: "PT1H"},
-		{input: "PT1M", expected: "PT1M"},
-		{input: "PT1S", expected: "PT1S"},
+		{input: MustParse("P1Y"), expected: MustParse("P1Y")},
+		{input: MustParse("P1M"), expected: MustParse("P1M")},
+		{input: MustParse("P1W"), expected: MustParse("P1W")},
+		{input: MustParse("P1D"), expected: MustParse("P1D")},
+		{input: MustParse("PT1H"), expected: MustParse("PT1H")},
+		{input: MustParse("PT1M"), expected: MustParse("PT1M")},
+		{input: MustParse("PT1S"), expected: MustParse("PT1S")},
 
-		{input: "P365D", expected: "P365D"},
-		{input: "P365.2425D", expected: "P1Y"},
-		{input: "P365.5D", expected: "P1Y0.2575D"},
-		{input: "P52W1.2425D", expected: "P1Y"},
-		{input: "P366D", expected: "P1Y0.7575D"},
-		{input: "P367D", expected: "P1Y1.7575D"},
-		{input: "P1461D", expected: "P4Y0.03D"},
-		{input: "P1469D", expected: "P4Y1W1.03D"},
+		{input: MustParse("P365D"), expected: MustParse("P365D")},
+		{input: MustParse("P365.2425D"), expected: MustParse("P1Y")},
+		{input: MustParse("P365.5D"), expected: MustParse("P1Y0.2575D")},
+		{input: MustParse("P52W1.2425D"), expected: MustParse("P1Y")},
+		{input: MustParse("P366D"), expected: MustParse("P1Y0.7575D")},
+		{input: MustParse("P367D"), expected: MustParse("P1Y1.7575D")},
+		{input: MustParse("P1461D"), expected: MustParse("P4Y0.03D")},
+		{input: MustParse("P1469D"), expected: MustParse("P4Y1W1.03D")},
+
+		// no change if time is non-zero
+		{input: MustParse("P367DT1H"), expected: MustParse("P367DT1H")},
+
+		{
+			input:    Period{years: decimalLimit, weeks: decimalLimit, days: decimalLimit},
+			expected: Period{years: decimalLimit, weeks: decimalLimit, days: decimalLimit}, // unchanged
+		},
 	}
 
 	for i, c := range cases {
 		t.Run(fmt.Sprintf("%d %s", i, c.expected), func(t *testing.T) {
-			p1 := MustParse(c.input)
-			sp1 := p1.NormaliseDaysToYears()
-			expect.String(sp1.Period()).Info("+ve case").ToBe(t, c.expected)
+			sp1 := c.input.NormaliseDaysToYears()
+			expect.Value(sp1).Info("+ve case").ToBe(t, c.expected)
 
-			if !p1.IsZero() {
-				sp1n := p1.Negate().NormaliseDaysToYears()
-				expect.String(sp1n.Period()).Info("-ve case").ToBe(t, "-"+c.expected)
+			if !c.input.IsZero() {
+				sp1n := c.input.Negate().NormaliseDaysToYears()
+				expect.Value(sp1n).Info("-ve case").ToBe(t, c.expected.Negate())
 			}
 		})
 	}

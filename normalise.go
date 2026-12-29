@@ -12,7 +12,7 @@ var (
 	twentyFour  = decimal.MustNew(24, 0)
 	sixty       = decimal.MustNew(60, 0)
 	daysPerYear = decimal.MustNew(3652425, 4) // by the Gregorian rule
-	secondsADay = decimal.MustNew(86400, 0)
+	// note that seconds-per-day is not a constant (depends on leap seconds and daylight savings)
 )
 
 // Normalise simplifies the fields by propagating large values towards the more significant fields.
@@ -60,42 +60,34 @@ func (period Period) NormaliseDaysToYears() Period {
 		return period.Negate().NormaliseDaysToYears().Negate()
 	}
 
-	days := period.DaysIncWeeksDecimal()
+	days, err := period.daysIncWeeksDecimal()
+	if err != nil {
+		return period // unchanged
+	}
 
 	// the threshold is one Gregorian year, not 366 days
 	if days.Cmp(daysPerYear) < 0 {
+		return period // unchanged
+	}
+
+	// no overflow case has yet been identified so error is ignored
+	extraYears, remDays, _ := days.QuoRem(daysPerYear)
+
+	altered := period
+
+	// no overflow case has yet been identified so error is ignored
+	altered.years, _ = period.years.Add(extraYears)
+
+	remDays = remDays.Trim(0) // drop fraction trailing zeros
+
+	if remDays.Scale() > 0 && altered.hasTime() {
+		// cannot convert fractional days to seconds without errors on
+		// days with leap seconds or daylight savings change-over days
 		return period
 	}
 
-	ey, rem, err := days.QuoRem(daysPerYear)
-	if err != nil {
-		return period
-	}
-
-	original := period
-	period.years, err = period.years.Add(ey)
-	if err != nil {
-		return period
-	}
-
-	rem = rem.Trim(0)
-	if rem.Scale() > 0 && period.hasTime() {
-		// only the last field can have a fraction, so it moves into the time fields
-		whole, seconds, err := moveFractionRight(rem, period.seconds, secondsADay)
-		if err != nil {
-			return original
-		}
-		rem, period.seconds = whole, seconds
-		period, err = period.moveFractionsRight()
-		if err != nil {
-			return original
-		}
-		period.minutes, period.seconds = moveWholePartsLeft(period.minutes, period.seconds, sixty)
-		period.hours, period.minutes = moveWholePartsLeft(period.hours, period.minutes, sixty)
-	}
-
-	period.weeks, period.days = moveWholePartsLeft(decimal.Zero, rem, seven)
-	return period
+	altered.weeks, altered.days = moveWholePartsLeft(decimal.Zero, remDays, seven)
+	return altered
 }
 
 // moveFractionsRight moves a fraction that is followed by a smaller non-zero field into the
@@ -177,19 +169,29 @@ func moveWholePartsLeft(larger, smaller, nd decimal.Decimal) (decimal.Decimal, d
 
 // SimplifyWeeksToDays adds 7 * the weeks field to the days field, and sets the weeks field to zero.
 // See also [Period.SimplifyWeeks].
+//
+// Note that decimal overflows are ignored.
 func (period Period) SimplifyWeeksToDays() Period {
-	wdays, _ := period.weeks.Mul(seven)
-	days, _ := wdays.Add(period.days)
+	period, _ = period.simplifyWeeksToDays()
+	return period
+}
+
+func (period Period) simplifyWeeksToDays() (Period, error) {
+	wdays, e1 := period.weeks.Mul(seven)
+	days, e2 := wdays.Add(period.days)
+	if err := errors.Join(e1, e2); err != nil {
+		return period, err
+	}
 	period.days = days
 	period.weeks = decimal.Zero
-	return period
+	return period, nil
 }
 
 // SimplifyWeeks adds 7 * the weeks field to the days field, and sets the weeks field to zero,
 // but only if some other fields are non-zero.
 //
 // This will increase compatibility with external systems that do not expect to receive a weeks
-// component unless the other components are zero. This is because ISO-8601 periods contain either
+// component unless the other components are zero. This is for ISO-8601 periods containing either
 // weeks or other fields but not both.
 //
 // See also [Period.SimplifyWeeksToDays].
@@ -197,7 +199,9 @@ func (period Period) SimplifyWeeks() Period {
 	if period.years.Coef() != 0 || period.months.Coef() != 0 || period.days.Coef() != 0 ||
 		period.hours.Coef() != 0 || period.minutes.Coef() != 0 || period.seconds.Coef() != 0 {
 
-		return period.SimplifyWeeksToDays()
+		if p2, err := period.simplifyWeeksToDays(); err == nil {
+			return p2
+		}
 	}
 	return period
 }

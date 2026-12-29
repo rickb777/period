@@ -303,16 +303,18 @@ func TestNewDecimal_error1(t *testing.T) {
 	for i, c := range cases {
 		t.Run(fmt.Sprintf("%d %s", i, c.period), func(t *testing.T) {
 			pp, err := NewDecimal(c.years, c.months, c.weeks, c.days, c.hours, c.minutes, c.seconds)
-			expect.Error(err).Info("%d %v", i, c.period).ToHaveOccurred(t)
 			expect.Error(err).ToContain(t, "found YMWD/HMS fractions in P0.1Y0.2M0.3W0.4DT0.5H0.6M0.7S")
-			expect.Any(pp).Info(i, c.period).ToBe(t, c.period)
-			expect.Any(pp.YearsDecimal()).Info(i, c.period).ToBe(t, c.years)
-			expect.Any(pp.MonthsDecimal()).Info(i, c.period).ToBe(t, c.months)
-			expect.Any(pp.WeeksDecimal()).Info(i, c.period).ToBe(t, c.weeks)
-			expect.Any(pp.DaysDecimal()).Info(i, c.period).ToBe(t, c.days)
-			expect.Any(pp.HoursDecimal()).Info(i, c.period).ToBe(t, c.hours)
-			expect.Any(pp.MinutesDecimal()).Info(i, c.period).ToBe(t, c.minutes)
-			expect.Any(pp.SecondsDecimal()).Info(i, c.period).ToBe(t, c.seconds)
+			expect.Any(pp).Info("%d %s %s", i, c.period, pp).ToBe(t, c.period)
+			expect.Any(pp.YearsDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.years)
+			expect.Any(pp.MonthsDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.months)
+			expect.Any(pp.WeeksDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.weeks)
+			expect.Any(pp.DaysDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.days)
+			expect.Any(pp.HoursDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.hours)
+			expect.Any(pp.MinutesDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.minutes)
+			expect.Any(pp.SecondsDecimal()).Info("%d %s %s", i, c.period, pp).ToBe(t, c.seconds)
+			expect.Func(func() {
+				_ = MustNewDecimal(c.years, c.months, c.weeks, c.days, c.hours, c.minutes, c.seconds)
+			}).ToPanic(t)
 		})
 	}
 }

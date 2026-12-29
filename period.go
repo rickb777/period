@@ -5,6 +5,7 @@
 package period
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -323,10 +324,17 @@ func (period Period) DaysIncWeeks() int {
 // fraction present. The result is d + (w * 7), given d days and w weeks.
 //
 // See also [Period.SimplifyWeeksToDays].
+//
+// Note that decimal overflows are ignored.
 func (period Period) DaysIncWeeksDecimal() decimal.Decimal {
-	wdays, _ := period.weeks.Mul(seven)
-	days, _ := wdays.Add(period.days)
-	return period.applySign(days)
+	days, _ := period.daysIncWeeksDecimal()
+	return days
+}
+
+func (period Period) daysIncWeeksDecimal() (decimal.Decimal, error) {
+	wdays, e1 := period.weeks.Mul(seven)
+	days, e2 := wdays.Add(period.days)
+	return period.applySign(days), errors.Join(e1, e2)
 }
 
 // Hours gets the whole number of hours in the period.

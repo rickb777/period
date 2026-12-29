@@ -4,58 +4,44 @@ import (
 	"testing"
 
 	"github.com/asp24/decimal"
+	"github.com/rickb777/expect"
 )
 
 // Only the last field can have a fraction, so results must never break that rule,
 // otherwise they cannot be parsed again.
 func TestArithmeticResultsCanBeParsed(t *testing.T) {
-	add := func(a, b string) (Period, error) { return MustParse(a).Add(MustParse(b)) }
-	mul := func(a, f string) (Period, error) { return MustParse(a).Mul(decimal.MustParse(f)) }
-
-	cases := map[string]struct {
+	type testCase struct {
+		expected ISOString
 		result   Period
 		err      error
-		expected string // empty when an error is expected
-	}{}
-	check := func(name, expected string, result Period, err error) {
-		cases[name] = struct {
-			result   Period
-			err      error
-			expected string
-		}{result, err, expected}
 	}
 
-	r, err := add("PT1.5M", "PT1S")
-	check("minutes into seconds", "PT1M31S", r, err)
-	r, err = add("PT1.5H", "PT50M")
-	check("hours into minutes", "PT2H20M", r, err)
-	r, err = add("P1.5Y", "P1M")
-	check("years into months", "P1Y7M", r, err)
-	r, err = add("P1.5W", "P1D")
-	check("weeks into days", "P1W4.5D", r, err)
-	r, err = add("P1.5D", "PT1H")
-	check("days cannot move", "", r, err)
-	r, err = mul("P1DT1H", "1.5")
-	check("days cannot move when multiplying", "", r, err)
-	r, err = mul("PT1H1M", "1.5")
-	check("hours into minutes when multiplying", "PT1H31.5M", r, err)
+	cases := map[string]testCase{}
 
-	check("days to years", "P1YT19H10M48S", MustParse("P366DT1H").NormaliseDaysToYears(), nil)
-	check("days to years with fraction", "P1YT19H40M48S", MustParse("P366DT1.5H").NormaliseDaysToYears(), nil)
+	r, err := MustParse("PT1.5M").Add(MustParse("PT1S"))
+	cases["minutes into seconds"] = testCase{expected: "PT1M31S", result: r, err: err}
+
+	r, err = MustParse("PT1.5H").Add(MustParse("PT50M"))
+	cases["hours into minutes"] = testCase{expected: "PT2H20M", result: r, err: err}
+
+	r, err = MustParse("P1.5Y").Add(MustParse("P1M"))
+	cases["years into months"] = testCase{expected: "P1Y7M", result: r, err: err}
+
+	r, err = MustParse("P1.5W").Add(MustParse("P1D"))
+	cases["weeks into days"] = testCase{expected: "P1W4.5D", result: r, err: err}
+
+	r, err = MustParse("PT1H1M").Mul(decimal.MustParse("1.5"))
+	cases["hours into minutes when multiplying"] = testCase{expected: "PT1H31.5M", result: r, err: err}
 
 	for name, c := range cases {
-		if c.expected == "" {
-			if c.err == nil {
-				t.Errorf("%s: expected an error, got %s", name, c.result)
-			}
-			continue
-		}
-		if c.err != nil {
-			t.Errorf("%s: %v", name, c.err)
-		} else if got := c.result.String(); got != c.expected {
-			t.Errorf("%s: got %s, expected %s", name, got, c.expected)
-		} else if _, err := Parse(got); err != nil {
-			t.Errorf("%s: %v", name, err)
+		expect.Error(c.err).I(name).ToBeNil(t)
+
+		if c.err == nil {
+			got := c.result.Period()
+			expect.String(got).I(name).ToBe(t, c.expected)
+
+			_, err2 := Parse(got)
+			expect.Error(err2).I(name).ToBeNil(t)
 		}
 	}
 }
