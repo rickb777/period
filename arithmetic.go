@@ -41,7 +41,6 @@ func (period Period) AddTo(t time.Time) (time.Time, bool) {
 			months = -months
 			weeks = -weeks
 			days = -days
-			hms = -hms
 		}
 
 		t1 := t.AddDate(int(years), int(months), int(7*weeks+days)).Add(hms)
@@ -212,11 +211,12 @@ func (period Period) DurationApprox() time.Duration {
 //
 // Note that time.Duration is limited to the range 1 nanosecond to about 292 years maximum.
 func (period Period) Duration() (time.Duration, bool) {
-	sign := time.Duration(period.Sign())
+	sign := int64(period.Sign())
 	if sign == 0 {
 		return 0, true
 	}
 	daysE9, ok1 := totalDaysApproxE9(period)
+	daysE9 *= sign
 	hms, ok2 := totalHrMinSec(period)
 	ymwd := daysE9 * secondsPerDay
 	if ymwd/secondsPerDay != daysE9 {
@@ -226,7 +226,7 @@ func (period Period) Duration() (time.Duration, bool) {
 	if !ok3 {
 		return 0, false
 	}
-	return sign * time.Duration(total), ymwd == 0 && ok1 && ok2
+	return time.Duration(total), ymwd == 0 && ok1 && ok2
 }
 
 func totalDaysApproxE9(period Period) (int64, bool) {
@@ -238,6 +238,11 @@ func totalDaysApproxE9(period Period) (int64, bool) {
 }
 
 func totalHrMinSec(period Period) (time.Duration, bool) {
+	// Apply the sign before converting and summing. The most negative
+	// time.Duration has no representable positive counterpart.
+	if period.neg {
+		period = period.negateAllFields()
+	}
 	hh, okh := fieldDuration(period.hours, int64(time.Hour))
 	mm, okm := fieldDuration(period.minutes, int64(time.Minute))
 	ss, oks := fieldDuration(period.seconds, int64(time.Second))
@@ -271,7 +276,7 @@ func fieldDuration(field decimal.Decimal, factor int64) (int64, bool) {
 	// is discarded with it. 10.1234567891 seconds became 0.
 	prod := new(big.Int).Mul(
 		new(big.Int).SetUint64(field.Coef()),
-		big.NewInt(factor),
+		big.NewInt(int64(field.Sign())*factor),
 	)
 	exact := true
 	if scale := field.Scale(); scale > 0 {
@@ -284,7 +289,7 @@ func fieldDuration(field decimal.Decimal, factor int64) (int64, bool) {
 		return 0, false
 	}
 
-	return int64(field.Sign()) * prod.Int64(), exact
+	return prod.Int64(), exact
 }
 
 func wholeCalendarValues(period Period) bool {

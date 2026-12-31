@@ -404,3 +404,48 @@ func testPeriodToDuration(t *testing.T, i int, value string, duration time.Durat
 	d2 := pp.DurationApprox()
 	expect.Number(d2).Info(hint).ToBe(t, duration)
 }
+
+func TestMinimumDurationRoundTrip(t *testing.T) {
+	start := time.Date(2000, time.January, 10, 12, 0, 0, 0, time.UTC)
+	for _, duration := range []time.Duration{math.MinInt64, math.MinInt64 + 1, -1, 0, 1, math.MaxInt64} {
+		t.Run(duration.String(), func(t *testing.T) {
+			period := NewOf(duration)
+			if got, precise := period.Duration(); got != duration || !precise {
+				t.Errorf("Duration() = %v, %t; want %v, true", got, precise, duration)
+			}
+			if got, precise := period.AddTo(start); !got.Equal(start.Add(duration)) || !precise {
+				t.Errorf("AddTo() = %v, %t; want %v, true", got, precise, start.Add(duration))
+			}
+		})
+	}
+}
+
+func TestDurationSignedLimits(t *testing.T) {
+	start := time.Date(2000, time.January, 10, 12, 0, 0, 0, time.UTC)
+	tests := []struct {
+		input    string
+		duration time.Duration
+		precise  bool
+	}{
+		{"-PT2562047H47M16.854775808S", math.MinInt64, true},
+		{"-PT2562047H47M16.854775809S", 0, false},
+		{"PT2562047H47M16.854775807S", math.MaxInt64, true},
+		{"PT2562047H47M16.854775808S", 0, false},
+		{"-PT2562047H47M16.8547758081S", math.MinInt64, false},
+		{"-P106751DT23H47M16.854775808S", math.MinInt64, false},
+	}
+	for _, test := range tests {
+		t.Run(test.input, func(t *testing.T) {
+			period := MustParse(test.input)
+			if got, precise := period.Duration(); got != test.duration || precise != test.precise {
+				t.Errorf("Duration() = %v, %t; want %v, %t", got, precise, test.duration, test.precise)
+			}
+		})
+	}
+
+	period := MustParse("-P1DT2562047H47M16.854775808S")
+	want := start.AddDate(0, 0, -1).Add(time.Duration(math.MinInt64))
+	if got, precise := period.AddTo(start); !got.Equal(want) || !precise {
+		t.Errorf("AddTo() = %v, %t; want %v, true", got, precise, want)
+	}
+}
