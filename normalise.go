@@ -75,8 +75,10 @@ func (period Period) NormaliseDaysToYears() Period {
 
 	altered := period
 
-	// no overflow case has yet been identified so error is ignored
-	altered.years, _ = period.years.Add(extraYears)
+	altered.years, err = period.years.Add(extraYears)
+	if err != nil {
+		return period // unchanged
+	}
 
 	remDays = remDays.Trim(0) // drop fraction trailing zeros
 

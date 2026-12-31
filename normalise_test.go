@@ -141,6 +141,8 @@ func Test_NormaliseDaysToYears(t *testing.T) {
 		{input: MustParse("P367D"), expected: MustParse("P1Y1.7575D")},
 		{input: MustParse("P1461D"), expected: MustParse("P4Y0.03D")},
 		{input: MustParse("P1469D"), expected: MustParse("P4Y1W1.03D")},
+		{input: MustParse("P9999999999999999998Y366D"), expected: MustParse("P9999999999999999999Y0.7575D")},
+		{input: MustParse("P9999999999999999999Y366D"), expected: MustParse("P9999999999999999999Y366D")},
 
 		// no change if time is non-zero
 		{input: MustParse("P367DT1H"), expected: MustParse("P367DT1H")},
